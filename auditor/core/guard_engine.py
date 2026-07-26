@@ -116,9 +116,12 @@ class _EntryPointVisitor(ast.NodeVisitor):
         and (b) capability sinks reached in the body, regardless of guard."""
         for sub in ast.walk(node):
             if isinstance(sub, ast.If):
+                # Every conditional is kept, including GUARD_UNKNOWN ones —
+                # env_gated_auth_bypass.py greps guard.raw for bypass-flag
+                # names regardless of classification, so filtering unknowns
+                # here would silently hide that class of finding.
                 guard = self._describe(sub.test, negated=False)
-                if guard.kind != GUARD_UNKNOWN:
-                    found_guards.append(guard)
+                found_guards.append(guard)
             if isinstance(sub, ast.Call):
                 callee = _dotted(sub.func)
                 cap = capability_of(callee) if callee else None

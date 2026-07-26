@@ -181,7 +181,11 @@ class ServerReport:
 
         self.risk_score = int(round(min(score, 100)))
         self.max_severity = top.label
-        if self.risk_score >= 70:
+        # A single CRITICAL finding is dispositive on its own — e.g. one
+        # confirmed zero-auth tool call is a critical gap regardless of how
+        # it aggregates against everything else, same reasoning as
+        # supply-chain-hunter's OSSF match forcing a "malicious" verdict.
+        if top == Severity.CRITICAL or self.risk_score >= 70:
             self.verdict = "critical"
         elif self.risk_score >= 35:
             self.verdict = "at_risk"

@@ -23,7 +23,7 @@ class Severity(IntEnum):
     CRITICAL = 4
 
     @classmethod
-    def from_name(cls, name: str) -> "Severity":
+    def from_name(cls, name: str) -> Severity:
         return cls[name.strip().upper()]
 
     @property
@@ -40,11 +40,11 @@ TIER_LIVE = "live"
 # Auth-guard classification, used by guard_engine.py. Unlike supply-chain-hunter's
 # env/geo/host/sandbox taxonomy (classifying what *gates* a dangerous sink),
 # here we classify what *guards* a tool-call entry point.
-GUARD_AUTH_CHECK = "auth_check"      # header/token presence check
+GUARD_AUTH_CHECK = "auth_check"  # header/token presence check
 GUARD_TOKEN_VALIDATE = "token_validate"  # token verified against a store/JWT/OAuth call
-GUARD_SCOPE_CHECK = "scope_check"    # capability/scope enforcement beyond bare auth
-GUARD_UNKNOWN = "conditional"        # a conditional guarding the call we couldn't attribute
-GUARD_NONE = "none"                  # no guard at all — the finding this whole tool exists for
+GUARD_SCOPE_CHECK = "scope_check"  # capability/scope enforcement beyond bare auth
+GUARD_UNKNOWN = "conditional"  # a conditional guarding the call we couldn't attribute
+GUARD_NONE = "none"  # no guard at all — the finding this whole tool exists for
 
 
 @dataclass
@@ -144,7 +144,7 @@ class ServerReport:
     verdict: str = "clean"
     max_severity: str = "INFO"
 
-    def finalize(self) -> "ServerReport":
+    def finalize(self) -> ServerReport:
         """Aggregate findings into a headline risk score + verdict.
 
         Same family-decay approach as supply-chain-hunter's

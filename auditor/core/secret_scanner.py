@@ -30,9 +30,7 @@ _SECRET_VAR_TOKENS = re.compile(
     re.IGNORECASE,
 )
 
-_ASSIGNMENT_LINE = re.compile(
-    r"""(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*["'](?P<value>[^"']{12,})["']"""
-)
+_ASSIGNMENT_LINE = re.compile(r"""(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*["'](?P<value>[^"']{12,})["']""")
 
 _MIN_ENTROPY = 3.5  # bits/char; random base64/hex secrets land ~4-6, English prose ~3-4
 _PLACEHOLDER_TOKENS = {"changeme", "your_key_here", "xxxx", "example", "placeholder", "<redacted>", "todo"}
@@ -74,9 +72,9 @@ def scan_text(text: str) -> list[SecretMatch]:
             for m in pattern.finditer(line):
                 matches.append(SecretMatch(kind=kind, lineno=lineno, matched_text=m.group(0), confidence=0.95))
 
-        m = _ASSIGNMENT_LINE.search(line)
-        if m and _SECRET_VAR_TOKENS.search(m.group("name")):
-            value = m.group("value")
+        assign_match = _ASSIGNMENT_LINE.search(line)
+        if assign_match and _SECRET_VAR_TOKENS.search(assign_match.group("name")):
+            value = assign_match.group("value")
             low = value.lower()
             if any(tok in low for tok in _PLACEHOLDER_TOKENS):
                 continue

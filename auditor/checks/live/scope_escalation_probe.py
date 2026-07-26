@@ -21,9 +21,7 @@ class ScopeEscalationProbe(LiveProbe):
         escalation_tool = ctx.escalation_tool
 
         if not low_priv_headers or not escalation_tool:
-            ctx.notes.append(
-                "scope_escalation_probe: skipped, requires --low-priv-header and --escalation-tool"
-            )
+            ctx.notes.append("scope_escalation_probe: skipped, requires --low-priv-header and --escalation-tool")
             return []
 
         transport = ctx.transport_factory()

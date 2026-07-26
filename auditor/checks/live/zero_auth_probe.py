@@ -50,7 +50,7 @@ class ZeroAuthProbe(LiveProbe):
                     severity=Severity.CRITICAL,
                     confidence=0.9,
                     tier="live",
-                    evidence=f"tools/call succeeded with no Authorization header; response contained 'result'",
+                    evidence="tools/call succeeded with no Authorization header; response contained 'result'",
                     tags=["auth", "zero-auth", "confirmed"],
                     location={"endpoint": getattr(transport, "url", getattr(transport, "command", "?"))},
                 )

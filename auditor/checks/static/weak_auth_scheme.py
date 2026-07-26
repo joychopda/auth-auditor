@@ -22,9 +22,7 @@ class WeakAuthSchemeCheck(StaticCheck):
         if not guarded:
             return []
 
-        has_validate = any(
-            g.kind == GUARD_TOKEN_VALIDATE for ep in guarded for g in ep.guards
-        )
+        has_validate = any(g.kind == GUARD_TOKEN_VALIDATE for ep in guarded for g in ep.guards)
 
         if ctx.manifest.declared_auth_libs and not has_validate:
             findings.append(

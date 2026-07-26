@@ -10,18 +10,14 @@ bugs** in deployed MCP servers.
 
 ## The gap this fills
 
-VIPER-MCP (arXiv 2605.21392 — university researchers, static + dynamic
-analysis of 39,884 open-source MCP server repos) found 106 confirmed
-zero-day vulnerabilities with 67 CVE IDs assigned. Separately, Astrix's
-credential audit of 5,200+ deployed MCP servers (October 2025) found 53%
-rely on static API keys/PATs, only 8.5% use OAuth, and 79% pass keys via
+VIPER-MCP (arXiv 2605.21392 — an academic static + dynamic analysis of
+39,884 open-source MCP server repos) found 106 confirmed zero-day
+vulnerabilities with 67 CVE IDs assigned. Separately, Astrix's credential
+audit of 5,200+ deployed MCP servers (October 2025) found 53% rely on
+static API keys/PATs, only 8.5% use OAuth, and 79% pass keys via
 environment variables. Neither the "no auth at all" gap nor the "one
 unscoped static key for every tool" gap has a simple, runnable-in-CI tool
 that checks for it. This does.
-
-*(Correcting an earlier mix-up in the source research for this project: the
-40%-zero-auth / 53%-static-key figures are not from VIPER-MCP itself — they
-trace to Astrix's separate credential audit. Attributed correctly above.)*
 
 ## Three tiers
 
@@ -99,16 +95,16 @@ docker run --rm -v "$(pwd)/target-repo:/scan" auth-auditor scan /scan
 
 ## Real scan results
 
-Ran Tier 1 against the official MCP reference server implementations
+Tier 1 was run against the official MCP reference server implementations
 ([modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers),
-Python-based ones — `fetch`, `git`, `time`). Full JSON reports are in
-[`examples/`](examples/). Headline result, and it's a genuine finding, not a
-tool artifact: **all three reference servers' `list_tools`/`call_tool`
-handlers carry no auth guard at all.** The reference implementation defers
-trust entirely to the host process (Claude Desktop, etc.) — correct for a
-purely local stdio invocation, but a real gap the moment anyone forks one of
-these and exposes it over HTTP without adding their own auth layer. That's
-exactly the shape of bug VIPER-MCP's dataset describes at scale.
+its Python-based servers — `fetch`, `git`, `time`). Full JSON reports are in
+[`examples/`](examples/). The headline finding: **all three reference
+servers' `list_tools`/`call_tool` handlers carry no auth guard at all.** The
+reference implementation defers trust entirely to the host process (Claude
+Desktop, etc.) — correct for a purely local stdio invocation, but a real gap
+the moment anyone forks one of these and exposes it over HTTP without adding
+their own auth layer. That's exactly the shape of bug VIPER-MCP's dataset
+describes at scale.
 
 ```
 $ authaudit scan modelcontextprotocol/servers/src/fetch --format terminal
@@ -119,16 +115,14 @@ HARDENED  .../src/fetch  risk=9  tiers=static  entry_points=2 (unguarded=2)
         handler reaches: no dangerous capability detected
 ```
 
-Also ran Tier 3 against a 4-record sample built from the reference repo's
-npm-based servers (`memory`, `everything`, `sequentialthinking`,
+Tier 3 was also run against a 4-record sample built from the reference
+repo's npm-based servers (`memory`, `everything`, `sequentialthinking`,
 `filesystem`) — see [`examples/scan_sweep.json`](examples/scan_sweep.json).
-All 4 report `clean`, and that result is itself a limitation worth stating
-plainly: the crawl format Tier 3 accepts is `package.json` metadata only, no
-source, so on these JS-based servers Tier 1 could only run manifest/secret
-checks with zero entry points to analyze — a true "nothing found" would look
-identical to "nothing to look at" here. Static analysis on JS/TS source
-(rather than just its manifest) is the natural next step, same gap
-supply-chain-hunter documents for its own npm parser.
+All 4 report `clean`, which is itself a limitation stated plainly below: the
+input format Tier 3 accepts is `package.json` metadata only, no source, so
+on these JS-based servers Tier 1 could only run manifest/secret checks with
+zero entry points to analyze. Static analysis on JS/TS source (rather than
+just its manifest) is the natural next step — see Roadmap.
 
 ## Scope & honesty
 
@@ -148,11 +142,11 @@ supply-chain-hunter documents for its own npm parser.
 * **Capability detection under-counts library-mediated operations.** It
   flags direct calls like `subprocess.run`/`open(..., "w")` but misses the
   same risk reached through a library call (e.g. GitPython's
-  `repo.index.commit(...)` instead of a raw filesystem write) — confirmed
-  against the real `git` reference server above, where actual
-  file-mutating capability wasn't tagged. Severity for an "unguarded, no
-  dangerous capability detected" finding is deliberately lower (MEDIUM, not
-  CRITICAL) specifically because this gap exists.
+  `repo.index.commit(...)` instead of a raw filesystem write) — this is
+  visible in the `git` reference server's scan result above, where its
+  actual file-mutating capability wasn't tagged. Severity for an
+  "unguarded, no dangerous capability detected" finding is deliberately
+  lower (MEDIUM, not CRITICAL) specifically because this gap exists.
 * **Transport detection (`manifest_parser._guess_transport_from_source`) is
   noisy.** It's a keyword-frequency fallback, not a real transport parse,
   and can mis-tag a server whose whole purpose involves HTTP (e.g. an HTTP

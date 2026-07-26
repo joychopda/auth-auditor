@@ -1,0 +1,50 @@
+{
+  "target": "modelcontextprotocol/servers/src/git",
+  "tiers_run": [
+    "static"
+  ],
+  "verdict": "hardened",
+  "risk_score": 9,
+  "max_severity": "MEDIUM",
+  "files_scanned": 12,
+  "entry_points_total": 2,
+  "unguarded_entry_points": 2,
+  "findings": [
+    {
+      "check": "missing_auth_guard",
+      "title": "Tool handler 'list_tools' has no auth guard",
+      "severity": "MEDIUM",
+      "confidence": 0.55,
+      "tier": "static",
+      "evidence": "handler reaches: no dangerous capability detected",
+      "tags": [
+        "auth",
+        "missing-guard"
+      ],
+      "location": {
+        "file": "src/mcp_server_git/server.py",
+        "lineno": 322,
+        "handler": "list_tools"
+      }
+    },
+    {
+      "check": "missing_auth_guard",
+      "title": "Tool handler 'call_tool' has no auth guard",
+      "severity": "MEDIUM",
+      "confidence": 0.55,
+      "tier": "static",
+      "evidence": "handler reaches: no dangerous capability detected",
+      "tags": [
+        "auth",
+        "missing-guard"
+      ],
+      "location": {
+        "file": "src/mcp_server_git/server.py",
+        "lineno": 488,
+        "handler": "call_tool"
+      }
+    }
+  ],
+  "notes": [],
+  "errors": []
+}

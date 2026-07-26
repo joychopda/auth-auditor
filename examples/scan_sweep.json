@@ -1,0 +1,32 @@
+{
+  "n_servers": 4,
+  "n_scanned_ok": 4,
+  "n_errors": 0,
+  "verdict_counts": {
+    "clean": 4
+  },
+  "clean_pct": 100.0,
+  "check_hit_counts": {},
+  "per_server_verdicts": [
+    {
+      "repo_url": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+      "verdict": "clean",
+      "risk_score": 0
+    },
+    {
+      "repo_url": "https://github.com/modelcontextprotocol/servers/tree/main/src/everything",
+      "verdict": "clean",
+      "risk_score": 0
+    },
+    {
+      "repo_url": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
+      "verdict": "clean",
+      "risk_score": 0
+    },
+    {
+      "repo_url": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+      "verdict": "clean",
+      "risk_score": 0
+    }
+  ]
+}

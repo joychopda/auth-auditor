@@ -22,10 +22,16 @@ def parse_headers(header_args: list[str]) -> dict[str, str]:
         if "=" not in item:
             raise ValueError(f"invalid header value {item!r}, expected KEY=VALUE")
         key, _, value = item.partition("=")
-        if not key:
-            raise ValueError(f"invalid header value {item!r}, expected KEY=VALUE")
+        if not key or not value:
+            raise ValueError(f"invalid header value {item!r}, expected KEY=VALUE with a non-empty value")
         headers[key] = value
     return headers
+
+
+# --arguments is user-supplied JSON that feeds straight into a live tool call;
+# cap its size so a huge/deeply-nested payload can't be used to exhaust memory
+# before it ever reaches json.loads.
+_MAX_ARGUMENTS_JSON_BYTES = 64 * 1024
 
 
 def build_transport(transport_kind: str, url: str, headers: dict[str, str]) -> Transport:
@@ -113,8 +119,17 @@ async def _run_scan(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 2
+        if args.scope_file and not os.path.isfile(args.scope_file):
+            print(f"error: --scope-file {args.scope_file} does not exist", file=sys.stderr)
+            return 2
         if not args.tool:
             print("error: --tier live requires --tool", file=sys.stderr)
+            return 2
+        if len(args.arguments.encode("utf-8")) > _MAX_ARGUMENTS_JSON_BYTES:
+            print(
+                f"error: --arguments exceeds the {_MAX_ARGUMENTS_JSON_BYTES}-byte limit",
+                file=sys.stderr,
+            )
             return 2
         try:
             base_arguments = json.loads(args.arguments)

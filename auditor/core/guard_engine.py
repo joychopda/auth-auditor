@@ -131,7 +131,7 @@ class _EntryPointVisitor(ast.NodeVisitor):
     def _is_tool_handler(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
         for dec in node.decorator_list:
             name = _decorator_name(dec)
-            if name and any(t in name.lower() for t in TOOL_DECORATOR_NAMES):
+            if name and _matches_tool_decorator(name):
                 return True
         # Fallback: common hand-rolled dispatch naming (`handle_call_tool`,
         # `call_tool`, `dispatch_tool`) used by low-level MCP servers that
@@ -154,6 +154,21 @@ class _EntryPointVisitor(ast.NodeVisitor):
 
 
 # ── free functions, mirrors supply-chain-hunter's naming ─────────────────────
+
+
+def _matches_tool_decorator(name: str) -> bool:
+    """Word-boundary match against TOOL_DECORATOR_NAMES on '_'-separated
+    segments, so e.g. "register_tool" matches "tool" but "tooling_setup"
+    does not — a plain substring check would misclassify any decorator that
+    merely contains "tool" as a letter sequence (tooling, retool, toolbar)
+    as an MCP tool-call handler."""
+    parts = name.lower().split("_")
+    for token in TOOL_DECORATOR_NAMES:
+        token_parts = token.split("_")
+        n = len(token_parts)
+        if any(parts[i : i + n] == token_parts for i in range(len(parts) - n + 1)):
+            return True
+    return False
 
 
 def _decorator_name(node: ast.expr) -> str | None:

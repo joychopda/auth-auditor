@@ -23,8 +23,7 @@ class TokenReplayProbe(LiveProbe):
         results = []
         for _ in range(2):
             transport = ctx.transport_factory()
-            if hasattr(transport, "_extra_headers"):
-                transport._extra_headers = {**getattr(transport, "_extra_headers", {}), **ctx.valid_headers}
+            transport.apply_headers(ctx.valid_headers)
             try:
                 await transport.connect()
                 await transport.initialize()

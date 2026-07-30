@@ -1,4 +1,4 @@
-from auditor.core.guard_engine import analyze_source
+from auditor.core.guard_engine import _matches_tool_decorator, analyze_source
 
 VULNERABLE = "tests/fixtures/vulnerable_server/server.py"
 CLEAN = "tests/fixtures/clean_server/server.py"
@@ -47,3 +47,24 @@ def test_clean_fixture_has_scope_checked_guard():
 
 def test_unparseable_source_returns_empty_not_raises():
     assert analyze_source("def broken(:\n", "broken.py") == []
+
+
+def test_decorator_word_boundary_matches_register_tool():
+    assert _matches_tool_decorator("register_tool") is True
+
+
+def test_decorator_word_boundary_matches_call_tool_exactly():
+    assert _matches_tool_decorator("call_tool") is True
+
+
+def test_decorator_word_boundary_rejects_unrelated_lookalikes():
+    # "tool" appearing as a letter sequence inside another word shouldn't
+    # count — these decorators have nothing to do with MCP tool dispatch.
+    assert _matches_tool_decorator("tooling_setup") is False
+    assert _matches_tool_decorator("retool_config") is False
+    assert _matches_tool_decorator("toolbar_widget") is False
+
+
+def test_decorator_that_only_falsely_looks_like_a_tool_handler_is_not_an_entry_point():
+    src = "@app.tooling_setup()\ndef not_a_tool_handler():\n    pass\n"
+    assert analyze_source(src, "x.py") == []

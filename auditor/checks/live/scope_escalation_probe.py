@@ -25,8 +25,7 @@ class ScopeEscalationProbe(LiveProbe):
             return []
 
         transport = ctx.transport_factory()
-        if hasattr(transport, "_extra_headers"):
-            transport._extra_headers = {**getattr(transport, "_extra_headers", {}), **low_priv_headers}
+        transport.apply_headers(low_priv_headers)
         try:
             await transport.connect()
             await transport.initialize()

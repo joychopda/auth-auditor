@@ -39,6 +39,13 @@ class Transport(ABC):
     @abstractmethod
     async def close(self) -> None: ...
 
+    def apply_headers(self, headers: dict[str, str]) -> None:  # noqa: B027
+        """Merge additional headers into every subsequent request, for
+        transports that have a notion of headers. Probes that need to swap
+        in operator-supplied credentials (e.g. token_replay_probe) call this
+        instead of reaching into transport internals directly. No-op by
+        default — stdio has no header concept."""
+
 
 class StreamableHTTPTransport(Transport):
     """Client for the MCP "Streamable HTTP" transport (spec rev 2025-03-26):
@@ -85,6 +92,9 @@ class StreamableHTTPTransport(Transport):
         if self._client is not None:
             await self._client.close()
 
+    def apply_headers(self, headers: dict[str, str]) -> None:
+        self._extra_headers = {**self._extra_headers, **headers}
+
     def _id(self) -> int:
         self._next_id += 1
         return self._next_id
@@ -119,7 +129,10 @@ class StreamableHTTPTransport(Transport):
     def _parse_sse(body: str) -> dict | None:
         for line in body.splitlines():
             if line.startswith("data:"):
-                return json.loads(line[len("data:") :].strip())
+                try:
+                    return json.loads(line[len("data:") :].strip())
+                except json.JSONDecodeError:
+                    return None
         return None
 
 
@@ -177,9 +190,14 @@ class StdioTransport(Transport):
             self._process.stdin.close()
         try:
             await asyncio.wait_for(self._process.wait(), timeout=self._timeout)
-        except (TimeoutError, ProcessLookupError):
-            self._process.kill()
-            await self._process.wait()
+        except TimeoutError:
+            try:
+                self._process.kill()
+                await self._process.wait()
+            except ProcessLookupError:
+                pass  # process exited between the timeout and the kill — already gone
+        except ProcessLookupError:
+            pass  # process was already gone by the time we waited on it
 
     def _id(self) -> int:
         self._next_id += 1

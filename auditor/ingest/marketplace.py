@@ -85,8 +85,10 @@ def run_sweep(path: str) -> SweepReport:
                 json.dump(record.package_json, fh)
             try:
                 server_report = run_static_scan(tmpdir)
-            except Exception:
+            except Exception as exc:
                 report.n_errors += 1
+                error_type = type(exc).__name__
+                report.error_types[error_type] = report.error_types.get(error_type, 0) + 1
                 continue
 
         report.n_scanned_ok += 1

@@ -18,11 +18,7 @@ class GarbageTokenProbe(LiveProbe):
 
     async def run(self, ctx: LiveProbeContext) -> list[Finding]:
         transport = ctx.transport_factory()
-        if hasattr(transport, "_extra_headers"):
-            transport._extra_headers = {
-                **getattr(transport, "_extra_headers", {}),
-                "Authorization": _GARBAGE_TOKEN,
-            }
+        transport.apply_headers({"Authorization": _GARBAGE_TOKEN})
         try:
             await transport.connect()
             await transport.initialize()

@@ -84,9 +84,11 @@ authaudit scan ./target --fail-on HIGH
 
 Key flags: `--tier static|live`, `--fail-on SEVERITY`, `--format
 terminal|json`, `--out PATH`. Live-only: `--transport http|stdio`, `--tool`,
-`--header KEY=VALUE` (repeatable), `--valid-header` (enables
-`token_replay_probe`), `--low-priv-header` + `--escalation-tool` (enables
-`scope_escalation_probe`).
+`--header KEY=VALUE` (repeatable, value must be non-empty), `--valid-header`
+(enables `token_replay_probe`), `--low-priv-header` + `--escalation-tool`
+(enables `scope_escalation_probe`), `--scope-file` (validated to exist before
+it's accepted as the ownership attestation). `--arguments` is capped at 64
+KiB of JSON to bound memory use on a hostile/oversized payload.
 
 ```bash
 docker build -t auth-auditor .
@@ -135,10 +137,12 @@ just its manifest) is the natural next step — see Roadmap.
   exploit, unless it came from Tier 2 (a real, confirmed live probe).
 * **Entry-point detection is heuristic.** It recognizes the reference `mcp`
   SDK's decorator shapes (`@server.call_tool()`, `@app.tool()`) and common
-  hand-rolled dispatch names (`call_tool`, `handle_call_tool`). A server
-  using an unrecognized dispatch pattern will show `entry_points_total: 0`
-  and a note, not a false "clean" — check the `notes` field before trusting
-  a clean result.
+  hand-rolled dispatch names (`call_tool`, `handle_call_tool`), matched on
+  `_`-separated word boundaries so a decorator like `tooling_setup` isn't
+  mistaken for a tool handler just because it contains the letters "tool". A
+  server using an unrecognized dispatch pattern will show
+  `entry_points_total: 0` and a note, not a false "clean" — check the
+  `notes` field before trusting a clean result.
 * **Capability detection under-counts library-mediated operations.** It
   flags direct calls like `subprocess.run`/`open(..., "w")` but misses the
   same risk reached through a library call (e.g. GitPython's

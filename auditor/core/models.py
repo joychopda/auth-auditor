@@ -227,6 +227,11 @@ class SweepReport:
     n_errors: int = 0
     verdict_counts: dict[str, int] = field(default_factory=dict)
     check_hit_counts: dict[str, int] = field(default_factory=dict)
+    # Exception class name -> count, e.g. {"ValueError": 2}. Aggregate-only
+    # (no repo identity, no message text) so it's safe to always surface —
+    # same "Scope & honesty" reasoning as per_server_verdicts, just one level
+    # more conservative since even error *messages* could embed repo details.
+    error_types: dict[str, int] = field(default_factory=dict)
     per_server_verdicts: list[dict] = field(default_factory=list)
 
     def to_dict(self, include_per_server: bool = False) -> dict:
@@ -246,6 +251,7 @@ class SweepReport:
             **pct,
             "check_hit_counts": self.check_hit_counts,
             **check_pct,
+            "error_types": self.error_types,
         }
         if include_per_server:
             out["per_server_verdicts"] = self.per_server_verdicts
